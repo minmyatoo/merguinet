@@ -1,29 +1,40 @@
+"""Image to array preprocessor for converting images to NumPy arrays."""
+
 from tensorflow.keras.preprocessing.image import img_to_array
+import numpy as np
+from typing import Optional
 
 
 class ImageToArrayPreprocessor:
     """
-    A preprocessor to convert images to NumPy arrays.
+    Preprocessor to convert images to NumPy arrays using Keras conventions.
 
-    Args:
-        dataFormat (str, optional): The image data format ('channels_last' or 'channels_first').
-            Defaults to None.
+    This preprocessor converts images to NumPy arrays with proper formatting
+    for use with Keras/TensorFlow models. It handles channel ordering
+    according to the specified data format.
 
     Attributes:
-        dataFormat (str): The image data format to be used for array conversion.
+        dataFormat (str): The image data format ('channels_last' or 'channels_first').
     """
 
-    def __init__(self, dataFormat=None):
-        self.dataFormat = dataFormat
-
-    def preprocess(self, image):
+    def __init__(self, dataFormat: Optional[str] = None):
         """
-        Preprocesses an image by converting it to a NumPy array.
+        Initialize the ImageToArrayPreprocessor.
 
         Args:
-            image (PIL.Image.Image or numpy.ndarray): The input image to be converted.
+            dataFormat: The image data format ('channels_last' or 'channels_first').
+                       If None, uses Keras default (typically 'channels_last').
+        """
+        self.dataFormat = dataFormat
+
+    def preprocess(self, image: np.ndarray) -> np.ndarray:
+        """
+        Convert an image to a NumPy array with proper formatting.
+
+        Args:
+            image: The input image (can be PIL Image or NumPy array).
 
         Returns:
-            numpy.ndarray: The NumPy array representation of the input image.
+            The NumPy array representation of the input image.
         """
         return img_to_array(image, data_format=self.dataFormat)

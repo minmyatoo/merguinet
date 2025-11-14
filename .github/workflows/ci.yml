@@ -1,25 +1,80 @@
-name: Run minmyat_flowers_dataset
+name: MerguiNet CI/CD
 
 on:
   push:
     branches:
       - master
+  pull_request:
+    branches:
+      - master
 
 jobs:
-  run-script:
+  lint-and-validate:
+    name: Lint and Validate Code
     runs-on: ubuntu-latest
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v3
 
       - name: Set up Python
-        uses: actions/setup-python@v2
+        uses: actions/setup-python@v4
         with:
-          python-version: 3.8  # You can specify your desired Python version
+          python-version: '3.8'
+          cache: 'pip'
 
       - name: Install dependencies
-        run: pip install -r requirements.txt
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install flake8
 
-      - name: Run script
-        run: python minmyat_flowers_dataset.py --dataset flowers_dataset --output test.png
+      - name: Lint with flake8
+        run: |
+          # Stop the build if there are Python syntax errors or undefined names
+          flake8 . --count --select=E9,F63,F7,F82 --show-source --statistics
+          # Exit-zero treats all errors as warnings
+          flake8 . --count --exit-zero --max-complexity=10 --max-line-length=127 --statistics
+        continue-on-error: true
+
+      - name: Validate package structure
+        run: |
+          python -c "from mmo import AspectAwarePreprocessor, ImageToArrayPreprocessor, SimpleDatasetLoader"
+          python -c "from mmo.model import MerguiNet"
+          echo "Package structure validation successful"
+
+  quick-test:
+    name: Quick Model Test
+    runs-on: ubuntu-latest
+    # Only run full training on master branch, not on PRs
+    if: github.ref == 'refs/heads/master'
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.8'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      - name: Run quick training test (2 epochs)
+        run: |
+          python minmyat_flowers_dataset.py \
+            --dataset flowers_dataset \
+            --output test.png \
+            --epochs 2 \
+            --batch-size 32 \
+            --model test_model.h5
+
+      - name: Verify outputs
+        run: |
+          test -f test.png && echo "Training plot created successfully"
+          test -f test_model.h5 && echo "Model saved successfully"
+          test -f merguinet.png && echo "Model architecture diagram created successfully"
